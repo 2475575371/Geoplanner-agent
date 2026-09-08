@@ -1,0 +1,6 @@
+langgraph>=1.2,<2
+networkx>=3.6,<4
+numpy>=2.0,<3
+pydantic>=2.10,<3
+pyshp>=3.0,<4
+shapely>=2.0,<3

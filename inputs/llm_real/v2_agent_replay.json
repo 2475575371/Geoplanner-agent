@@ -1,0 +1,105 @@
+{
+  "world_planner": [
+    {
+      "schema_version": "geoplanner-world-v2",
+      "settlement_name": "TILKI Frontier Town",
+      "summary": "A compact terrain-aware settlement centered on the primary TILKI town with civic, market, housing, and protected open-space zones.",
+      "zones": [
+        {
+          "id": "town_mixed_use",
+          "zone_type": "mixed_use",
+          "center": {"x": 0.80, "y": 0.48},
+          "radius": 0.11,
+          "min_floors": 3,
+          "max_floors": 5,
+          "priority": 10,
+          "rationale": "Primary TILKI town center and market focus"
+        },
+        {
+          "id": "western_housing",
+          "zone_type": "housing",
+          "center": {"x": 0.69, "y": 0.43},
+          "radius": 0.16,
+          "min_floors": 1,
+          "max_floors": 3,
+          "priority": 7,
+          "rationale": "Buildable lower-density approach to the town"
+        },
+        {
+          "id": "eastern_civic",
+          "zone_type": "public",
+          "center": {"x": 0.91, "y": 0.53},
+          "radius": 0.11,
+          "min_floors": 2,
+          "max_floors": 4,
+          "priority": 8,
+          "rationale": "Public buildings near the eastern entrance"
+        },
+        {
+          "id": "northern_green",
+          "zone_type": "green_space",
+          "center": {"x": 0.73, "y": 0.63},
+          "radius": 0.07,
+          "min_floors": 0,
+          "max_floors": 0,
+          "priority": 9,
+          "rationale": "Conservation and steep-terrain buffer"
+        }
+      ],
+      "max_building_slope": 0.5,
+      "target_block_size_m": 80,
+      "local_street_pattern": "organic"
+    }
+  ],
+  "road_planner": [
+    {
+      "schema_version": "geoplanner-roads-v2",
+      "roads": [
+        {
+          "id": "primary_town_axis",
+          "road_type": "primary",
+          "start": {"x": 0.62, "y": 0.46},
+          "end": {"x": 0.97, "y": 0.50},
+          "connects": ["western_housing", "town_mixed_use", "eastern_civic"],
+          "purpose": "Carry the main approach through the TILKI town and civic entrance"
+        },
+        {
+          "id": "civic_connector",
+          "road_type": "secondary",
+          "start": {"x": 0.80, "y": 0.48},
+          "end": {"x": 0.91, "y": 0.53},
+          "connects": ["town_mixed_use", "eastern_civic"],
+          "purpose": "Connect the town center to the civic zone"
+        },
+        {
+          "id": "mine_connector",
+          "road_type": "secondary",
+          "start": {"x": 0.80, "y": 0.48},
+          "end": {"x": 0.47, "y": 0.60},
+          "connects": ["town_mixed_use", "mines_0"],
+          "purpose": "Connect the primary TILKI town to the nearest mine resource point"
+        }
+      ],
+      "target_block_size_m": 80,
+      "local_street_pattern": "organic",
+      "rationale": "One terrain-routed primary corridor plus a civic connector; local lot-forming streets are automatic."
+    }
+  ],
+  "reviewer": [
+    {
+      "schema_version": "geoplanner-review-v2",
+      "verdict": "accept",
+      "issues": [],
+      "summary": "The deterministic checks confirm connected terrain-safe roads, road-defined lots, zone inheritance, and CityEngine-ready attributes."
+    }
+  ],
+  "supervisor": [
+    {
+      "schema_version": "geoplanner-supervisor-v2",
+      "decision": "accept",
+      "rationale": "All hard geometry checks passed and the independent review found no blocking issue.",
+      "revision_directives": []
+    }
+  ],
+  "revision": []
+}

@@ -1,0 +1,50 @@
+{
+  "status": "confirmed_scale_pending_exact_export_annotation",
+  "basis": "TILKI email reply received on 2026-08-17. The world is fixed at 1000m x 1000m; mapSize is sampling resolution, not world extent.",
+  "horizontal_scale": {
+    "observed_map_size": 100,
+    "observed_grid_samples_per_axis": 101,
+    "assumed_metres_per_tilki_map_unit": 10.0,
+    "assumed_scene_extent_m": 1000.0,
+    "grid_intervals_per_axis": 100,
+    "assumed_grid_cell_m": 10.0,
+    "provenance": "confirmed_by_tilki_email",
+    "raw_xy_interpretation": "Grid X/Y values are cell indices. Convert with x_m = x_index * cell_size_m and y_m = y_index * cell_size_m.",
+    "metre_conversion": "x_m = x_raw * 10; y_m = y_raw * 10",
+    "resolution_rule": "Changing mapSize changes sampling resolution over the same 1000m x 1000m world. Keep mapSize=100 fixed for the current study because TILKI reports resolution-dependent POI placement."
+  },
+  "vertical_scale": {
+    "observed_normalized": true,
+    "observed_height_multiplier": 10,
+    "observed_normalized_height_range": [0.0, 1.0],
+    "assumed_metres_per_vertical_unit": 10.0,
+    "assumed_max_relief_m": 100.0,
+    "provenance": "confirmed_by_tilki_email_for_height_multiplier_convention",
+    "height_curve": "unresolved_for_the_current_export; normalized height is passed through a curve before relief scaling",
+    "metre_conversion": "elevation_m = height_curve(normalized_height) * heightMultiplier * 10m",
+    "direct_relief_field": "Current TILKI builds may expose reliefMetres directly; that field is already in metres.",
+    "limitation": "The exact curve used by noise_export_2026-07-01.json has not yet been annotated. Do not treat normalized height as linear metres."
+  },
+  "schema_interpretation": {
+    "official_schema": "No published export schema or field documentation is available yet. TILKI offered to annotate the exact export used by this project.",
+    "terrain_regions": "Ecological and terrain classifications. TILKI describes the biome labels as Holdridge classifications; they are not semantic planning zones.",
+    "points_of_interest": {
+      "documented_interpretation": "TILKI describes POI positions as continuous metre coordinates, not grid-snapped coordinates.",
+      "current_source_file": "inputs/tilki_real/noise_export_2026-07-01.json",
+      "current_source_interpretation": "legacy_grid_indices_pending_exact_export_annotation",
+      "reason": "The July export contains integer-like POI coordinates such as (79, 50), which conflict with the current documented continuous-metre convention.",
+      "temporary_conversion": "x_m = x_raw * 10; y_m = y_raw * 10",
+      "grouping_size": "Preserve as source metadata; do not treat it as a physical radius without annotation."
+    },
+    "lakes_and_rivers": "Use explicit hydrology geometry when present. The current July export has no lake or river geometry; do not infer water from terrain-band IDs.",
+    "ai_segmentation_colours": "Flat ecological and surface-class identifiers for machine reading, not residential, commercial, industrial, or public zones.",
+    "planning_zones": "Housing, mixed-use, market, public, industrial, green-space, and water zones are GeoPlanner outputs derived from terrain, hydrology, POIs, and canon text; TILKI does not provide them.",
+    "roads_and_settlements": "The export has no CityEngine-ready road network or land-use zones. TILKI reports internally generated typed settlement buildings and lanes, but they are not fully exposed in the current export."
+  },
+  "publication": {
+    "permission": true,
+    "attribution": "TILKI AI Limited, TILKI Map Engine (Cambridge, UK, 2026)",
+    "condition": "Show the sections describing the engine to TILKI before dissertation submission so factual descriptions can be checked."
+  },
+  "replacement_rule": "Keep this file as the current adapter contract. Replace only the unresolved exact-export fields after TILKI annotates noise_export_2026-07-01.json, then rerun the replay and validation. Do not edit the source TILKI export."
+}

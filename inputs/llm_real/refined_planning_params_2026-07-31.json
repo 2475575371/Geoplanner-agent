@@ -1,0 +1,40 @@
+{
+  "schema_version": "planning-params-v1",
+  "intents": [
+    "central_market",
+    "public_entrance",
+    "hill_avoidance",
+    "road_access",
+    "cityengine_handoff"
+  ],
+  "parameters": {
+    "density": 0.68,
+    "main_road_bias": "central_spine",
+    "max_building_slope": 0.28,
+    "market_preference": "central",
+    "green_space_preference": "auto",
+    "hill_housing_density": "low",
+    "building_height_range": [1, 4]
+  },
+  "market_focus": true,
+  "river_green_focus": false,
+  "hill_conservation_focus": true,
+  "public_entrance_focus": true,
+  "mixed_use_focus": false,
+  "road_access_priority": true,
+  "cityengine_focus": true,
+  "zone_anchors": [
+    {"zone": "market", "x": 0.8, "y": 0.48, "radius": 0.035, "floors": 3},
+    {"zone": "public", "x": 0.86, "y": 0.43, "radius": 0.03, "floors": 2},
+    {"zone": "housing", "x": 0.75, "y": 0.54, "radius": 0.04, "floors": 2},
+    {"zone": "sparse_housing", "x": 0.84, "y": 0.56, "radius": 0.04, "floors": 1},
+    {"zone": "green_space", "x": 0.4108, "y": 0.7837, "radius": 0.18, "floors": 0},
+    {"zone": "green_space", "x": 0.1213, "y": 0.5064, "radius": 0.13, "floors": 0}
+  ],
+  "road_seeds": [
+    {"id": "town-center-to-nearest-mine", "start": [0.8, 0.48], "end": [0.47, 0.6], "road_type": "primary"},
+    {"id": "town-center-public-link", "start": [0.8, 0.48], "end": [0.86, 0.43], "road_type": "secondary"},
+    {"id": "town-center-housing-link", "start": [0.8, 0.48], "end": [0.75, 0.54], "road_type": "secondary"},
+    {"id": "housing-sparse-frontier-link", "start": [0.75, 0.54], "end": [0.84, 0.56], "road_type": "local"}
+  ]
+}

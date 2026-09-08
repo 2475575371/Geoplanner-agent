@@ -1,0 +1,90 @@
+{
+  "source": "all dated meeting records through 2026-08-18",
+  "requirements": [
+    {
+      "id": "roads_define_lots",
+      "meeting": "8.5",
+      "text": "Roads define building lots; lots are not pre-generated rectangles."
+    },
+    {
+      "id": "lots_inherit_zones",
+      "meeting": "8.5",
+      "text": "Each road-defined lot inherits the corresponding TILKI planning zone."
+    },
+    {
+      "id": "zones_select_grammar",
+      "meeting": "8.5",
+      "text": "The lot zone selects the CityEngine shape grammar and building parameters."
+    },
+    {
+      "id": "avoid_water",
+      "meeting": "8.5",
+      "text": "Roads and buildings must avoid water areas in the current stage."
+    },
+    {
+      "id": "plausible_terrain_roads",
+      "meeting": "7.30",
+      "text": "The main priority is a plausible road layout for the generated TILKI terrain."
+    },
+    {
+      "id": "llm_high_level_city_program",
+      "meeting": "7.17",
+      "text": "The LLM supplies higher-level zone and road intent; a road planner produces plausible geometry."
+    },
+    {
+      "id": "cityengine_scale_and_density",
+      "meeting": "8.11",
+      "text": "Resolve the mismatch between TILKI map scale and CityEngine building scale so that road-defined blocks support a plausible urban building density."
+    },
+    {
+      "id": "buildings_per_block_quality_target",
+      "meeting": "8.11",
+      "text": "Use approximately seven or eight or more buildings in a representative block as a current visual quality target, while allowing density to vary with block size and context."
+    },
+    {
+      "id": "scale_factor_sensitivity_candidate",
+      "meeting": "8.11",
+      "text": "Test a 10x TILKI-to-CityEngine scale factor as an unverified sensitivity candidate; do not treat it as the authoritative conversion until TILKI confirms the units."
+    },
+    {
+      "id": "report_outline_next_week",
+      "meeting": "8.11",
+      "text": "Prepare the dissertation report outline for the next meeting, with chapter structure and notes describing the intended content of each section."
+    },
+    {
+      "id": "plausibility_evaluation",
+      "meeting": "8.11",
+      "text": "Evaluate generated results primarily for quality and plausibility relative to the TILKI input because no ground-truth enriched city model is available."
+    },
+    {
+      "id": "qualitative_feedback_option",
+      "meeting": "8.11",
+      "text": "Consider qualitative interviews with Barn and the other TILKI engineer to collect likes, dislikes, and expert feedback on the generated models."
+    },
+    {
+      "id": "world_model_motivation",
+      "meeting": "8.18",
+      "text": "Introduce the work from the need for explicit, dynamic world models in large game worlds before narrowing to GeoPlanner."
+    },
+    {
+      "id": "critical_background_gap_analysis",
+      "meeting": "8.18",
+      "text": "Treat procedural city generation, CGA, and planning-agent background critically and identify the gap that motivates this work."
+    },
+    {
+      "id": "requirements_from_tilki_to_scope",
+      "meeting": "8.18",
+      "text": "Frame requirements from what TILKI provides to the desired outputs and project scope; describe unbuilt capabilities as future work rather than constraints."
+    },
+    {
+      "id": "sequential_multi_agent_design",
+      "meeting": "8.18",
+      "text": "Explain the world planner, road planner, and other roles as a sequential multi-agent architecture implemented with LangGraph."
+    },
+    {
+      "id": "concise_implementation_evidence",
+      "meeting": "8.18",
+      "text": "Use flow and interaction diagrams, component architecture, pseudocode, prompts, and only short critical code examples in the dissertation body."
+    }
+  ]
+}

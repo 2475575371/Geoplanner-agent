@@ -1,0 +1,6 @@
+127.0.0.1 - - [07/Sep/2026 21:22:17] "GET / HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2026 21:22:17] "GET /default_map.js HTTP/1.1" 404 -
+127.0.0.1 - - [07/Sep/2026 21:22:17] "GET /api/maps HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2026 21:22:17] "GET /favicon.ico HTTP/1.1" 404 -
+127.0.0.1 - - [07/Sep/2026 21:22:17] "GET /api/map?map_id=default_terrain_only HTTP/1.1" 200 -
+127.0.0.1 - - [07/Sep/2026 21:22:19] "POST /api/random-map HTTP/1.1" 200 -

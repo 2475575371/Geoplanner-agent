@@ -1,0 +1,9 @@
+{
+  "scenario": "Frontier settlement from real TILKI and LLM data",
+  "text_description": "Develop a compact frontier settlement around the main existing town. Place a market and public buildings near the town center, preserve both forest areas as green space, avoid explicit water geometry and steep slopes, and connect the town to the nearest mine with a small connected hierarchy of roads suitable for later CityEngine refinement. Terrain bands are ecological classifications, not assumed water, rock, or snow zones.",
+  "scene_scale": {
+    "extent_m": 1000.0,
+    "provenance": "confirmed_tilki_email_2026-08-17"
+  },
+  "tilki_assumptions": "configs/tilki_provisional_assumptions.json"
+}

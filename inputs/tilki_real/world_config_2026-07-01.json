@@ -1,0 +1,171 @@
+{
+    "randomSeedTerrain": "terrain",
+    "octaves": 9,
+    "persistence": 1,
+    "lacunarity": 1,
+    "scale": 0.5,
+    "toroidalNoise": true,
+    "bands": {
+        "Band1": {
+            "offset": 1,
+            "color": "#3164C0",
+            "aiColor": "#0000FF",
+            "alias": "Water Deep"
+        },
+        "Band2": {
+            "offset": 1,
+            "color": "#3766C5",
+            "aiColor": "#FF00FF",
+            "alias": "Water Shallow"
+        },
+        "Band3": {
+            "offset": 1,
+            "color": "#BCC574",
+            "aiColor": "#FFFF00",
+            "alias": "Sand"
+        },
+        "Band4": {
+            "offset": 1,
+            "color": "#569814",
+            "aiColor": "#00FF00",
+            "alias": "Grass"
+        },
+        "Band5": {
+            "offset": 1,
+            "color": "#446D14",
+            "aiColor": "#800080",
+            "alias": "Grass Tall"
+        },
+        "Band6": {
+            "offset": 1,
+            "color": "#5B4541",
+            "aiColor": "#FF8000",
+            "alias": "Rock"
+        },
+        "Band7": {
+            "offset": 1,
+            "color": "#4A3C39",
+            "aiColor": "#FF0000",
+            "alias": "Rock Tall"
+        },
+        "Band8": {
+            "offset": 1,
+            "color": "#ffffff",
+            "aiColor": "#FFFFFF",
+            "alias": "Snow"
+        }
+    },
+    "pointsOfInterest": [
+        {
+            "name": "Towns",
+            "enabled": true,
+            "color": "#ffffff",
+            "groupings": [
+                {
+                    "size": 80,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 30,
+                    "useManualAnchor": false,
+                    "anchor": null
+                }
+            ],
+            "randomSeed": "towns",
+            "terrainTypes": [
+                2,
+                3,
+                4,
+                5
+            ],
+            "specificModel": "House"
+        },
+        {
+            "name": "Forests",
+            "enabled": true,
+            "color": "#ffffff",
+            "groupings": [
+                {
+                    "size": 500,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 250,
+                    "useManualAnchor": false,
+                    "anchor": null
+                }
+            ],
+            "randomSeed": "trees",
+            "terrainTypes": [
+                3,
+                4,
+                5
+            ],
+            "specificModel": "Tree"
+        },
+        {
+            "name": "Mines",
+            "enabled": true,
+            "color": "#ffffff",
+            "groupings": [
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                },
+                {
+                    "size": 1,
+                    "useManualAnchor": false,
+                    "anchor": null
+                }
+            ],
+            "randomSeed": "mines",
+            "terrainTypes": [
+                5,
+                6
+            ],
+            "specificModel": "Rocks"
+        }
+    ],
+    "lakes": [],
+    "rivers": [],
+    "lakeAiColor": "#00FFFF",
+    "riverAiColor": "#C0C0C0",
+    "falloff": {
+        "useFalloff": false,
+        "mask": "merge",
+        "areas": []
+    }
+}
