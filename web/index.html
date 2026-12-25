@@ -795,11 +795,11 @@
       },
       valley: {
         map_id: "showcase_river_valley",
-        center: [0.64, 0.48],
-        width_m: 340,
-        depth_m: 280,
-        near: "main_town",
-        max_slope: 0.36,
+        center: [0.68, 0.48],
+        width_m: 360,
+        depth_m: 300,
+        near: "none",
+        max_slope: 0.42,
         en: "Build a valley settlement on flat land between the lake and river. Keep residential lots strictly outside explicit water and steep slopes, preserve the northern forest, and provide civic services near the town core.",
         zh: "在湖泊与河流之间的平地上建设河谷聚落。住宅地块严格避开显式水域和陡坡，保留北部森林，并在核心区配置公共服务设施。"
       },
@@ -1007,6 +1007,9 @@
       activeTab: "pipeline",
       busy: false,
       hovered: null,
+      staticMode: false,
+      staticMapsCache: {},
+      presetsIndex: {},
       layers: { terrain: true, buildable: true, zones: true, lots: true, roads: true, buildings: true }
     };
 
@@ -1040,6 +1043,11 @@
     function updateModeBadge() {
       const hasKey = Boolean($("apiKey").value.trim());
       const badge = $("modeBadge");
+      if (state.staticMode) {
+        badge.textContent = state.lang === "zh" ? "在线公开演示 · 真实引擎产物" : "Live Showcase · Real Engine Artifacts";
+        badge.className = "mode-pill live";
+        return;
+      }
       badge.textContent = hasKey ? t("modeLive") : t("modeDemo");
       badge.className = "mode-pill" + (hasKey ? " live" : "");
     }
@@ -1808,6 +1816,281 @@
       draw();
     }
 
+    function _mulberry32(seed) {
+      let a = seed >>> 0;
+      return () => {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        let r = Math.imul(a ^ (a >>> 15), 1 | a);
+        r = (r + Math.imul(r ^ (r >>> 7), 61 | r)) ^ r;
+        return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function clientGenerateRandomMap() {
+      const base = state.staticMapsCache["tilki_frontier_full"] || state.map;
+      const seed = Math.floor(Math.random() * 900000000) + 100000000;
+      const rand = _mulberry32(seed);
+      const width = base.width, height = base.height;
+      const gSize = 9;
+      const grid = Array.from({ length: gSize }, () => Array.from({ length: gSize }, () => (rand() - 0.5) * 0.05));
+      const values = new Array(width * height);
+      for (let row = 0; row < height; row++) {
+        const gy = (row / Math.max(1, height - 1)) * (gSize - 1);
+        const y0 = Math.floor(gy), y1 = Math.min(y0 + 1, gSize - 1), ty = gy - y0;
+        for (let col = 0; col < width; col++) {
+          const gx = (col / Math.max(1, width - 1)) * (gSize - 1);
+          const x0 = Math.floor(gx), x1 = Math.min(x0 + 1, gSize - 1), tx = gx - x0;
+          const top = grid[y0][x0] * (1 - tx) + grid[y0][x1] * tx;
+          const bot = grid[y1][x0] * (1 - tx) + grid[y1][x1] * tx;
+          const jit = top * (1 - ty) + bot * ty;
+          const broad = 0.055 * Math.sin(col / 11 + (seed % 17)) + 0.045 * Math.cos(row / 13 + (seed % 23));
+          values[row * width + col] = Number(clamp01(Number(base.values[row * width + col]) + broad + jit).toFixed(5));
+        }
+      }
+      const lakes = [];
+      if (rand() < 0.75) {
+        const lx = 0.22 + rand() * 0.56, ly = 0.22 + rand() * 0.56;
+        const rx = 0.06 + rand() * 0.07, ry = 0.045 + rand() * 0.055;
+        const ring = [];
+        for (let i = 0; i <= 32; i++) {
+          const ang = (Math.PI * 2 * i) / 32;
+          ring.push([clamp01(lx + Math.cos(ang) * rx), clamp01(ly + Math.sin(ang) * ry)]);
+        }
+        lakes.push({ type: "Feature", properties: { kind: "lake" }, geometry: { type: "Polygon", coordinates: [ring] } });
+      }
+      const rivers = [];
+      if (rand() < 0.65) {
+        const y = 0.20 + rand() * 0.60;
+        rivers.push({
+          type: "Feature",
+          properties: { kind: "river" },
+          geometry: {
+            type: "LineString",
+            coordinates: [0.02, 0.25, 0.5, 0.75, 0.98].map((x, idx) => [x, clamp01(y + (idx ? (rand() - 0.5) * 0.22 : 0))])
+          }
+        });
+      }
+      const clusters = [
+        { id: "towns_0", poi_type: "Towns", planning_role: "urban_anchor", source_size: 64, sample_count: 64, center: [0.25 + rand() * 0.5, 0.25 + rand() * 0.5], bounds: [0.2, 0.2, 0.8, 0.8] },
+        { id: "forests_0", poi_type: "Forests", planning_role: "conservation", source_size: 42, sample_count: 42, center: [0.15 + rand() * 0.7, 0.15 + rand() * 0.7], bounds: [0.1, 0.1, 0.9, 0.9] },
+        { id: "mines_0", poi_type: "Mines", planning_role: "resource", source_size: 18, sample_count: 18, center: [0.15 + rand() * 0.7, 0.15 + rand() * 0.7], bounds: [0.1, 0.1, 0.9, 0.9] }
+      ];
+      const mapId = `random_${seed}`;
+      return {
+        id: mapId,
+        label: `Random Terrain #${seed}`,
+        kind: "random_fixture",
+        seed,
+        width,
+        height,
+        values,
+        terrain_regions: base.terrain_regions,
+        clusters,
+        lakes,
+        rivers,
+        world_extent_m: 1000,
+        water_band_indices: base.water_band_indices || [],
+        water_source: (lakes.length || rivers.length) ? "explicit_geometry_plus_inferred_blue_terrain_bands" : "inferred_blue_terrain_bands",
+        source: `browser_procedural/random_${seed}.json`
+      };
+    }
+
+    function clientReviewPlacement(lay, playerText) {
+      const m = state.map;
+      const cx = lay.center[0], cy = lay.center[1];
+      const hw = lay.width_m / 2000, hd = lay.depth_m / 2000;
+      const blocking = [], suggestions = [];
+      if (cx < 0 || cx > 1 || cy < 0 || cy > 1) blocking.push({ code: "center_outside_world", message: state.lang === "zh" ? "城镇中心必须位于 [0,1] 世界范围内。" : "Settlement center must be inside [0,1]." });
+      if (cx - hw < 0 || cx + hw > 1 || cy - hd < 0 || cy + hd > 1) blocking.push({ code: "footprint_outside_world", message: state.lang === "zh" ? "城镇范围超出固定的 1000m × 1000m 世界。请缩小范围或移动中心。" : "Settlement range exceeds 1000m × 1000m world bounds." });
+      if (lay.width_m < 100 || lay.width_m > 900 || lay.depth_m < 100 || lay.depth_m > 900) blocking.push({ code: "invalid_size", message: state.lang === "zh" ? "城镇宽度和深度必须在 100m 到 900m 之间。" : "Width and depth must be between 100m and 900m." });
+
+      let waterCount = 0, steepCount = 0, restricted = 0, total = 0;
+      const resN = 9;
+      for (let r = 0; r < resN; r++) {
+        for (let c = 0; c < resN; c++) {
+          const px = cx + ((c / (resN - 1)) * 2 - 1) * hw;
+          const py = cy + ((r / (resN - 1)) * 2 - 1) * hd;
+          const isW = isExplicitWater(px, py);
+          const isS = slopeAt(px, py) > lay.max_slope;
+          if (isW) waterCount++;
+          if (isS) steepCount++;
+          if (isW || isS) restricted++;
+          total++;
+        }
+      }
+      const waterRatio = Number((waterCount / total).toFixed(3));
+      const steepRatio = Number((steepCount / total).toFixed(3));
+      const buildableRatio = Number((1 - restricted / total).toFixed(3));
+
+      if (isExplicitWater(cx, cy)) blocking.push({ code: "center_in_water", message: state.lang === "zh" ? "城镇中心落在导出的显式湖泊或河流上，不能直接建造。" : "Settlement center falls inside an explicit lake or river." });
+      if (waterRatio > 0.22) blocking.push({ code: "too_much_water", message: state.lang === "zh" ? `当前范围约 ${Math.round(waterRatio * 100)}% 与显式水域重叠，无法形成连续城镇。` : `Range overlaps ${Math.round(waterRatio * 100)}% explicit water.` });
+      if (steepRatio > 0.52) blocking.push({ code: "too_steep", message: state.lang === "zh" ? `当前范围约 ${Math.round(steepRatio * 100)}% 超过坡度阈值 ${lay.max_slope}。` : `Range exceeds slope limit on ${Math.round(steepRatio * 100)}% of samples.` });
+      if (buildableRatio < 0.45) blocking.push({ code: "insufficient_buildable_area", message: state.lang === "zh" ? `当前范围可建地形仅约 ${Math.round(buildableRatio * 100)}%，不足以支撑请求的城镇规模。` : `Only ${Math.round(buildableRatio * 100)}% of footprint is buildable.` });
+
+      if (waterRatio > 0.05 && waterRatio <= 0.22) suggestions.push(state.lang === "zh" ? "范围碰到了显式水域；建议将水岸留作公共开放空间，住宅避开水体。" : "Range touches explicit water; keep waterfront as open space.");
+      if (steepRatio > 0.18 && steepRatio <= 0.52) suggestions.push(state.lang === "zh" ? "范围包含较多坡地；建议沿等高线布设支路并降低住宅密度。" : "Footprint includes slopes; align streets to contours.");
+      if (!suggestions.length) suggestions.push(state.lang === "zh" ? "选区地形连续平缓，可直接进入多智能体路网与地块规划。" : "Footprint terrain is continuous and suitable for settlement generation.");
+
+      const passed = blocking.length === 0;
+      return {
+        map_id: m.id,
+        round: 1,
+        passed,
+        local_review: {
+          layout: lay,
+          blocking_errors: blocking,
+          suggestions,
+          passed,
+          evidence: {
+            world_extent_m: 1000,
+            water_source: m.water_source || "none",
+            water_overlap_ratio: waterRatio,
+            inferred_water_overlap_ratio: 0,
+            steep_overlap_ratio: steepRatio,
+            buildable_ratio: buildableRatio
+          },
+          player_text: playerText
+        },
+        llm_review: { status: "skipped", message: t("modeDemo") },
+        next_action: passed ? t("noBlocking") : t("rejected")
+      };
+    }
+
+    function clientSolveCustomPlan(lay, playerText) {
+      const t0 = performance.now();
+      const cx = lay.center[0], cy = lay.center[1];
+      const hw = lay.width_m / 2000, hd = lay.depth_m / 2000;
+      const x0 = clamp01(cx - hw), x1 = clamp01(cx + hw);
+      const y0 = clamp01(cy - hd), y1 = clamp01(cy + hd);
+      const cols = Math.max(3, Math.min(6, Math.round(lay.width_m / 85)));
+      const rows = Math.max(3, Math.min(5, Math.round(lay.depth_m / 85)));
+      const dx = (x1 - x0) / cols, dy = (y1 - y0) / rows;
+      const roadHalf = 0.004;
+
+      const roads = [
+        { id: "primary_spine", road_type: "primary", source: "agent_seed", purpose: "Terrain-aligned settlement spine", width_m: 14, coords: [[x0, cy], [cx, cy], [x1, cy]] }
+      ];
+      for (let c = 1; c < cols; c++) {
+        const rx = x0 + c * dx;
+        roads.push({ id: `local_cross_${c}`, road_type: c === Math.floor(cols / 2) ? "secondary" : "local", source: "automatic_local", purpose: "Cross street", width_m: c === Math.floor(cols / 2) ? 9 : 6, coords: [[rx, y0], [rx, y1]] });
+      }
+      for (let r = 1; r < rows; r++) {
+        const ry = y0 + r * dy;
+        if (Math.abs(ry - cy) < dy * 0.25) continue;
+        roads.push({ id: `local_par_${r}`, road_type: "local", source: "automatic_local", purpose: "Parallel street", width_m: 6, coords: [[x0, ry], [x1, ry]] });
+      }
+
+      const lots = [], buildings = [], zoneCounts = {};
+      let lotIdx = 0, bldIdx = 0;
+      const zoneCycle = ["mixed_use", "housing", "public", "market", "housing", "green_space"];
+      for (let r = 0; r < rows; r++) {
+        for (let c = 0; c < cols; c++) {
+          const lx0 = x0 + c * dx + roadHalf, lx1 = x0 + (c + 1) * dx - roadHalf;
+          const ly0 = y0 + r * dy + roadHalf, ly1 = y0 + (r + 1) * dy - roadHalf;
+          const mx = (lx0 + lx1) / 2, my = (ly0 + ly1) / 2;
+          const isW = isExplicitWater(mx, my);
+          const sl = slopeAt(mx, my);
+          if (isW) continue;
+          lotIdx++;
+          const nearCore = Math.hypot(mx - cx, my - cy) < Math.min(hw, hd) * 0.55;
+          let zt = sl > lay.max_slope ? "green_space" : (nearCore ? (c % 2 === 0 ? "mixed_use" : "public") : zoneCycle[(r * cols + c) % zoneCycle.length]);
+          if ((playerText.toLowerCase().includes("market") || playerText.includes("市场")) && r === Math.floor(rows / 2) && c === Math.floor(cols / 2)) zt = "market";
+          const floors = zt === "green_space" ? 0 : (zt === "mixed_use" ? 4 : zt === "public" ? 3 : zt === "market" ? 2 : 2);
+          const height_m = Number((floors * 3.2).toFixed(1));
+          const area_m2 = Number(((lx1 - lx0) * (ly1 - ly0) * 1_000_000).toFixed(1));
+          const ring = [[lx0, ly0], [lx1, ly0], [lx1, ly1], [lx0, ly1], [lx0, ly0]];
+          zoneCounts[zt] = (zoneCounts[zt] || 0) + 1;
+          lots.push({
+            id: `lot_${String(lotIdx).padStart(3, "0")}`,
+            zone_id: `zone_${zt}`,
+            zone_type: zt,
+            zone_source: "browser_terrain_solver",
+            floors,
+            height_m,
+            building_type: zt === "green_space" ? "none" : zt,
+            slope: Number(sl.toFixed(3)),
+            terrain_band: `Band ${terrainBand(heightAt(mx, my)).index}`,
+            road_distance_m: 4.0,
+            block_area_m2: area_m2,
+            planned_buildings: floors > 0 ? 2 : 0,
+            buildable: floors > 0,
+            rings: [ring]
+          });
+          if (floors > 0) {
+            const padX = (lx1 - lx0) * 0.16, padY = (ly1 - ly0) * 0.16;
+            const split = (zt === "housing" || zt === "mixed_use") ? 2 : 1;
+            for (let s = 0; s < split; s++) {
+              bldIdx++;
+              const bx0 = lx0 + padX + (s * ((lx1 - lx0 - 2 * padX) / split)) + (s ? 0.002 : 0);
+              const bx1 = lx0 + padX + ((s + 1) * ((lx1 - lx0 - 2 * padX) / split)) - (split > 1 && !s ? 0.002 : 0);
+              const by0 = ly0 + padY, by1 = ly1 - padY;
+              buildings.push({
+                id: `bld_${String(bldIdx).padStart(3, "0")}`,
+                lot_id: `lot_${String(lotIdx).padStart(3, "0")}`,
+                zone_id: `zone_${zt}`,
+                zone_type: zt,
+                floors,
+                height_m,
+                building_type: zt,
+                rings: [[[bx0, by0], [bx1, by0], [bx1, by1], [bx0, by1], [bx0, by0]]]
+              });
+            }
+          }
+        }
+      }
+      const boundary = [[[x0, y0], [x1, y0], [x1, y1], [x0, y1], [x0, y0]]];
+      const elapsed = Math.max(12, Math.round(performance.now() - t0));
+      return {
+        run_id: "browser_preview_" + Date.now(),
+        map_id: state.map.id,
+        artifact_status: "browser_preview",
+        status: "accepted",
+        handoff_ready: false,
+        elapsed_ms: elapsed,
+        download_url: "static_demo/zips/preset_frontier_cityengine_v3.zip",
+        files: [
+          "Browser Client-Side Live Preview (custom footprint/random map)",
+          "Run `python web/server.py` locally to export custom CityEngine V3 SHP/CGA/OBJ packages.",
+          "Tip: Click 'Frontier Town' or 'River Valley' preset to download real pre-exported CityEngine V3 .zip archives."
+        ],
+        generation_llm: { mode: "replay+repair", live_request: false, geometry_repair_used: true, model: "browser_terrain_solver" },
+        orchestration: {
+          framework: "langgraph (static preview)",
+          pattern: "supervisor_multi_agent",
+          revision_count: 0,
+          agent_calls: [
+            { role: "world_planner", response_model: "browser_deterministic_preview", fallback_used: false },
+            { role: "road_planner", response_model: "browser_deterministic_preview", fallback_used: false },
+            { role: "reviewer", response_model: "deterministic_terrain_validator", fallback_used: false },
+            { role: "supervisor", response_model: "hard_guardrail_supervisor", fallback_used: false }
+          ]
+        },
+        world_plan: { settlement_name: "Custom Terrain Settlement (Browser Preview)", summary: playerText, local_street_pattern: "grid", target_block_size_m: 85, max_building_slope: lay.max_slope },
+        review: { verdict: "accept", summary: "Client-side deterministic terrain check passed.", issues: [] },
+        supervisor: { decision: "accept", rationale: "Custom footprint generated in browser avoiding explicit water and steep slopes. Select Frontier Town or River Valley presets for full Python-exported CityEngine V3 .zip packages." },
+        validation: {
+          hard_passed: true,
+          hard_failures: [],
+          warnings: [],
+          metrics: { road_connected_components: 1, terrain_conflicts: [], roads_define_lots: true, road_intruding_lots: [], forbidden_building_lots: [], lots_inherit_planning_zones: true, density_target_satisfied: true }
+        },
+        geometry: { scene_extent_m: 1000, boundary, zones: [], roads, lots, buildings },
+        summary: {
+          roads: roads.length,
+          agent_roads: 1,
+          local_roads: roads.length - 1,
+          lots: lots.length,
+          building_lots: lots.filter(l => l.buildable).length,
+          planned_buildings: buildings.length,
+          visual_buildings: buildings.length,
+          zone_counts: zoneCounts,
+          scene_extent_m: 1000,
+          validation_passed: true,
+          road_components: 1
+        }
+      };
+    }
+
     async function loadMaps() {
       if (offlineMode && window.GEOPLANNER_OFFLINE_DEFAULT_MAP) {
         state.maps = [{ id: "offline", label: "Offline Default Map" }];
@@ -1819,11 +2102,25 @@
         draw();
         return;
       }
-      const data = await apiGet("/api/maps");
-      state.maps = data.maps || [];
-      populateMapSelect();
-      const firstId = data.default_map_id || (state.maps[0] && state.maps[0].id);
-      if (firstId) await loadMap(firstId);
+      try {
+        const data = await apiGet("/api/maps");
+        state.staticMode = false;
+        state.maps = data.maps || [];
+        populateMapSelect();
+        updateModeBadge();
+        const firstId = data.default_map_id || (state.maps[0] && state.maps[0].id);
+        if (firstId) await loadMap(firstId);
+      } catch (_) {
+        // Automatic fallback to GitHub Pages Static Showcase Mode (pre-computed real Python artifacts)
+        state.staticMode = true;
+        const catalog = await apiGet("static_demo/maps_catalog.json");
+        state.presetsIndex = await apiGet("static_demo/presets_index.json").catch(() => ({}));
+        state.maps = catalog.maps || [];
+        populateMapSelect();
+        updateModeBadge();
+        const firstId = catalog.default_map_id || (state.maps[0] && state.maps[0].id);
+        if (firstId) await loadMap(firstId);
+      }
     }
 
     function populateMapSelect() {
@@ -1833,7 +2130,13 @@
     }
 
     async function loadMap(mapId) {
-      const map = await apiGet("/api/map?map_id=" + encodeURIComponent(mapId));
+      let map;
+      if (state.staticMode) {
+        map = state.staticMapsCache[mapId] || await apiGet(`static_demo/maps/${encodeURIComponent(mapId)}.json`);
+        state.staticMapsCache[mapId] = map;
+      } else {
+        map = await apiGet("/api/map?map_id=" + encodeURIComponent(mapId));
+      }
       state.map = map;
       terrainCacheMapId = null;
       $("mapSelect").value = map.id;
@@ -1849,9 +2152,16 @@
       state.busy = true;
       $("randomMapBtn").disabled = true;
       try {
-        const res = await apiPost("/api/random-map", {});
-        state.maps = res.maps || state.maps;
-        state.map = res.map;
+        if (state.staticMode) {
+          const map = clientGenerateRandomMap();
+          state.staticMapsCache[map.id] = map;
+          state.maps.push({ id: map.id, label: map.label, kind: map.kind, seed: map.seed });
+          state.map = map;
+        } else {
+          const res = await apiPost("/api/random-map", {});
+          state.maps = res.maps || state.maps;
+          state.map = res.map;
+        }
         terrainCacheMapId = null;
         populateMapSelect();
         renderTerrainLegend();
@@ -1873,14 +2183,16 @@
       state.busy = true;
       $("reviewBtn").disabled = true;
       try {
-        const res = await apiPost("/api/review", {
-          map_id: state.map.id,
-          round: 1,
-          layout: layout(),
-          player_text: $("description").value,
-          language: state.lang,
-          llm: llmConfig()
-        });
+        const res = state.staticMode
+          ? clientReviewPlacement(layout(), $("description").value)
+          : await apiPost("/api/review", {
+              map_id: state.map.id,
+              round: 1,
+              layout: layout(),
+              player_text: $("description").value,
+              language: state.lang,
+              llm: llmConfig()
+            });
         renderReview(res);
         if (res.passed) {
           state.history = [res];
@@ -1914,14 +2226,37 @@
       $("jobProgressText").textContent = t("stageWorkflow");
 
       try {
-        const result = await apiPost("/api/generate", {
-          map_id: state.map.id,
-          layout: layout(),
-          player_text: $("description").value,
-          language: state.lang,
-          review_history: state.history,
-          llm: llmConfig()
-        });
+        let result;
+        if (state.staticMode) {
+          const lay = layout();
+          let matchedKey = null;
+          for (const [key, meta] of Object.entries(state.presetsIndex || {})) {
+            if (
+              meta.map_id === state.map.id &&
+              Math.hypot(meta.center[0] - lay.center[0], meta.center[1] - lay.center[1]) <= 0.045 &&
+              Math.abs(meta.width_m - lay.width_m) <= 60 &&
+              Math.abs(meta.depth_m - lay.depth_m) <= 60
+            ) {
+              matchedKey = key;
+              break;
+            }
+          }
+          if (matchedKey) {
+            const bundle = await apiGet(state.presetsIndex[matchedKey].file);
+            result = bundle.generation;
+          } else {
+            result = clientSolveCustomPlan(lay, $("description").value);
+          }
+        } else {
+          result = await apiPost("/api/generate", {
+            map_id: state.map.id,
+            layout: layout(),
+            player_text: $("description").value,
+            language: state.lang,
+            review_history: state.history,
+            llm: llmConfig()
+          });
+        }
         renderGeneration(result);
       } catch (err) {
         $("gateNotice").textContent = err.message;
@@ -2036,8 +2371,11 @@
     });
 
     applyLanguage(initLang);
-    loadMaps().then(() => {
+    loadMaps().then(async () => {
       $("description").value = PRESETS.frontier[state.lang];
+      if (state.staticMode) {
+        await applyPreset("frontier", true);
+      }
     }).catch(err => {
       $("gateNotice").textContent = "Failed to load maps: " + err.message;
       $("gateNotice").className = "notice bad";

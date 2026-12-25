@@ -9,6 +9,7 @@ venv/
 # Runtime outputs & logs
 output/
 working_maps/
+_site/
 web/*.log
 *.log
 
