@@ -1710,8 +1710,30 @@
       const accepted = res.status === "accepted";
 
       $("resultCard").hidden = false;
-      $("downloadZipBtn").href = res.download_url || "#";
-      $("viewProgramBtn").href = res.program_url || "#";
+      if (state.zipBlobUrl) { URL.revokeObjectURL(state.zipBlobUrl); state.zipBlobUrl = null; }
+      if (state.jsonBlobUrl) { URL.revokeObjectURL(state.jsonBlobUrl); state.jsonBlobUrl = null; }
+      if (res.bundle_zip_b64) {
+        const bin = atob(res.bundle_zip_b64);
+        const bytes = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+        state.zipBlobUrl = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+        $("downloadZipBtn").href = state.zipBlobUrl;
+        $("downloadZipBtn").download = `${res.run_id || "geoplanner"}_cityengine_v3.zip`;
+      } else {
+        $("downloadZipBtn").href = res.download_url || "#";
+      }
+      const previewExport = {
+        run_id: res.run_id,
+        status: res.status,
+        world_plan: res.world_plan,
+        orchestration: res.orchestration,
+        review: res.review,
+        supervisor: res.supervisor,
+        validation: res.validation,
+        summary: res.summary
+      };
+      state.jsonBlobUrl = URL.createObjectURL(new Blob([JSON.stringify(previewExport, null, 2)], { type: "application/json" }));
+      $("viewProgramBtn").href = state.jsonBlobUrl;
 
       $("kpiGrid").innerHTML = `
         <div class="kpi"><div class="kpi-label">${esc(t("kpiRoads"))}</div><div class="kpi-value">${esc(sum.roads || 0)}</div><div class="kpi-sub">Agent: ${esc(sum.agent_roads || 0)} · Local: ${esc(sum.local_roads || 0)}</div></div>
@@ -1889,10 +1911,10 @@
       $("generateBtn").disabled = true;
       $("reviewBtn").disabled = true;
       $("jobProgress").hidden = false;
-      $("jobProgressText").textContent = t("stagePreparing");
+      $("jobProgressText").textContent = t("stageWorkflow");
 
       try {
-        const submitted = await apiPost("/api/jobs/generate", {
+        const result = await apiPost("/api/generate", {
           map_id: state.map.id,
           layout: layout(),
           player_text: $("description").value,
@@ -1900,21 +1922,7 @@
           review_history: state.history,
           llm: llmConfig()
         });
-        const jobId = submitted.job_id;
-        while (true) {
-          await new Promise(r => setTimeout(r, 350));
-          const job = await apiGet("/api/jobs/" + encodeURIComponent(jobId));
-          if (job.stage === "preparing") $("jobProgressText").textContent = t("stagePreparing");
-          else if (job.stage === "running_workflow") $("jobProgressText").textContent = t("stageWorkflow");
-          else if (job.stage === "exporting_cityengine") $("jobProgressText").textContent = t("stageExporting");
-          if (job.status === "completed") {
-            renderGeneration(job.result);
-            break;
-          }
-          if (job.status === "failed") {
-            throw new Error(job.error || "Generation failed");
-          }
-        }
+        renderGeneration(result);
       } catch (err) {
         $("gateNotice").textContent = err.message;
         $("gateNotice").className = "notice bad";

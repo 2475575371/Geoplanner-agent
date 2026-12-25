@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import base64
 import copy
 import io
 import ipaddress
@@ -59,7 +60,10 @@ DEFAULT_WEB_LLM_API_BASE = os.environ.get("GEOPLANNER_DEFAULT_API_BASE", "https:
 DEFAULT_WEB_LLM_MODEL = os.environ.get("GEOPLANNER_DEFAULT_MODEL", "gpt-4o-mini")
 DEFAULT_WEB_LLM_PROTOCOL = os.environ.get("GEOPLANNER_DEFAULT_PROTOCOL", "chat_completions")
 
-WORKING_MAP_DIR = ROOT / "working_maps"
+IS_SERVERLESS = bool(os.environ.get("VERCEL") or os.environ.get("AWS_LAMBDA_FUNCTION_NAME"))
+WORKING_MAP_DIR = Path("/tmp/geoplanner_working_maps") if IS_SERVERLESS else (ROOT / "working_maps")
+OUTPUT_BASE_DIR = Path("/tmp/geoplanner_output") if IS_SERVERLESS else PROJECT_OUTPUT_DIR
+RANDOM_MAP_ID_RE = re.compile(r"^random_(\d{1,12})$")
 MAP_LOCK = threading.Lock()
 MAPS: dict[str, dict[str, Any]] = {}
 MAP_ORDER: list[str] = []
@@ -323,6 +327,16 @@ def _map_entry(map_id: str | None) -> dict[str, Any]:
     with MAP_LOCK:
         entry = MAPS.get(selected)
     if entry is None:
+        match = RANDOM_MAP_ID_RE.match(selected)
+        if match:
+            seed = int(match.group(1))
+            return _register_map(
+                selected,
+                _random_tilki(seed),
+                f"Random Terrain #{seed}",
+                "random_fixture",
+                seed,
+            )
         raise ValueError(f"找不到地图 {selected!r}，请重新切换地图。")
     return entry
 
@@ -376,7 +390,11 @@ def _map_payload(map_id: str | None = None) -> dict[str, Any]:
             if inferred_bands
             else "none"
         ),
-        "source": str(entry["path"].relative_to(ROOT)).replace("\\", "/"),
+        "source": (
+            str(entry["path"].relative_to(ROOT)).replace("\\", "/")
+            if ROOT in entry["path"].parents
+            else f"working_maps/{entry['path'].name}"
+        ),
     }
 
 
@@ -561,12 +579,12 @@ def _sanitize_agent_calls(agent_calls: list[dict[str, Any]]) -> list[dict[str, A
 
 def _prune_old_outputs() -> None:
     with OUTPUT_CLEANUP_LOCK:
-        if not PROJECT_OUTPUT_DIR.exists():
+        if not OUTPUT_BASE_DIR.exists():
             return
         run_dirs = sorted(
             [
                 path
-                for path in PROJECT_OUTPUT_DIR.iterdir()
+                for path in OUTPUT_BASE_DIR.iterdir()
                 if path.is_dir() and path.name.startswith("interactive_")
             ],
             key=lambda p: p.stat().st_mtime,
@@ -644,8 +662,13 @@ def _generate(body: dict[str, Any], on_stage=None) -> dict[str, Any]:
     runtime = _llm_runtime_config(body)
     live = bool(runtime["api_key"])
     run_id = "interactive_" + datetime.now(timezone.utc).strftime("%Y%m%dT%H%M%S") + "_" + uuid.uuid4().hex[:6]
-    output_dir = PROJECT_OUTPUT_DIR / run_id
+    output_dir = OUTPUT_BASE_DIR / run_id
     prepare_cityengine_project(output_dir)
+    map_source = (
+        str(entry["path"].relative_to(ROOT)).replace("\\", "/")
+        if ROOT in entry["path"].parents
+        else f"working_maps/{entry['path'].name}"
+    )
     config = {
         **json.loads(DEFAULT_CONFIG.read_text(encoding="utf-8")),
         "scenario": "interactive_player_settlement",
@@ -656,7 +679,7 @@ def _generate(body: dict[str, Any], on_stage=None) -> dict[str, Any]:
             "id": entry["id"],
             "kind": entry["kind"],
             "seed": entry["seed"],
-            "source": str(entry["path"].relative_to(ROOT)).replace("\\", "/"),
+            "source": map_source,
         },
     }
     config_path = output_dir / "interactive_config.json"
@@ -717,6 +740,14 @@ def _generate(body: dict[str, Any], on_stage=None) -> dict[str, Any]:
     building_footprints_count = len(geometry_payload["buildings"]) if geometry_payload else 0
     elapsed_ms = int((time.perf_counter() - started) * 1000)
 
+    bundle_zip_b64 = None
+    try:
+        zip_bytes = _build_run_zip_bytes(run_id)
+        if len(zip_bytes) <= 2_500_000:
+            bundle_zip_b64 = base64.b64encode(zip_bytes).decode("ascii")
+    except Exception:  # noqa: BLE001
+        bundle_zip_b64 = None
+
     _prune_old_outputs()
 
     return {
@@ -727,6 +758,7 @@ def _generate(body: dict[str, Any], on_stage=None) -> dict[str, Any]:
         "handoff_ready": handoff_ready,
         "elapsed_ms": elapsed_ms,
         "download_url": f"/api/download/{run_id}.zip",
+        "bundle_zip_b64": bundle_zip_b64,
         "program_url": f"/api/runs/{run_id}/program",
         "files": files,
         "generation_llm": generation_llm,
@@ -826,8 +858,8 @@ def _get_job(job_id: str) -> dict[str, Any] | None:
 def _build_run_zip_bytes(run_id: str) -> bytes:
     if not RUN_ID_PATTERN.match(run_id):
         raise ValueError("非法的 run_id 格式。")
-    run_dir = (PROJECT_OUTPUT_DIR / run_id).resolve()
-    base_dir = PROJECT_OUTPUT_DIR.resolve()
+    run_dir = (OUTPUT_BASE_DIR / run_id).resolve()
+    base_dir = OUTPUT_BASE_DIR.resolve()
     if base_dir not in run_dir.parents or not run_dir.is_dir():
         raise FileNotFoundError("找不到指定的生成包，可能已过期清理。")
     buffer = io.BytesIO()
@@ -961,8 +993,8 @@ class Handler(BaseHTTPRequestHandler):
             if not RUN_ID_PATTERN.match(run_id):
                 self._send(400, {"error": "Invalid run_id"})
                 return
-            program_file = (PROJECT_OUTPUT_DIR / run_id / "city_program.json").resolve()
-            if PROJECT_OUTPUT_DIR.resolve() not in program_file.parents or not program_file.is_file():
+            program_file = (OUTPUT_BASE_DIR / run_id / "city_program.json").resolve()
+            if OUTPUT_BASE_DIR.resolve() not in program_file.parents or not program_file.is_file():
                 self._send(404, {"error": "Program artifact not found"})
                 return
             self._send(200, program_file.read_bytes(), "application/json; charset=utf-8")
