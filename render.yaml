@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: geoplanner-agent
+    runtime: docker
+    plan: free
+    healthCheckPath: /healthz
+    envVars:
+      - key: HOST
+        value: 0.0.0.0
+      - key: GEOPLANNER_RATE_LIMIT_PER_MIN
+        value: "30"

@@ -408,12 +408,13 @@ def build_workflow(client: AgentClient):
                     "metrics": {},
                 }
             }
+        text_lower = state["config"]["text_description"].lower()
         return {
             "validation": validate_geometry(
                 state["terrain"],
                 state["world_plan"],
                 state["geometry"],
-                require_resource_connection="mine" in state["config"]["text_description"].lower(),
+                require_resource_connection=("mine" in text_lower or "矿" in text_lower),
             )
         }
 

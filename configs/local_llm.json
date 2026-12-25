@@ -1,6 +1,6 @@
 {
-  "api_base": "https://www.sub-coco.org",
+  "api_base": "https://api.openai.com/v1",
   "api_protocol": "chat_completions",
-  "model": "gpt-5.6-sol",
+  "model": "gpt-4o-mini",
   "timeout": 60
 }

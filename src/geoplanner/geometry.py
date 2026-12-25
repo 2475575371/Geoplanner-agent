@@ -847,8 +847,7 @@ def validate_geometry(
         hard_failures.append("road intents do not serve all declared targets")
     resource_connection = None
     if require_resource_connection:
-        town = terrain.primary_town()
-        town_point = town.planning_anchor or town.center
+        town_point = terrain.planning_center()
         resources = terrain.clusters_by_role("resource")
         if resources:
             nearest = min(
